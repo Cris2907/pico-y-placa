@@ -32,8 +32,8 @@
   },
   "Bogotá": {
     "start": "2026-12-01",
-    "end": "2026-12-15",
-    "verified": "2026-12-03",
+    "end": "2026-12-31",
+    "verified": "2026-12-04",
     "hours": "06:00 – 21:00",
     "odd": [
       6,
@@ -49,6 +49,6 @@
       4,
       5
     ],
-    "source": "https://bogota.gov.co/mi-ciudad/movilidad/2026-12/pico-y-placa-bogota-vehiculos-particulares-1-31-de-diciembre-de-2026"
+    "source": "https://www.movilidadbogota.gov.co/noticias/bogota-refuerza-la-gestion-en-para-facilitar-la-movilidad-durante-la-navidad"
   }
 }
