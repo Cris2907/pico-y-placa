@@ -8,7 +8,11 @@ test('verified private-car rotations and expiry',()=>{
   assert.deepEqual(restriction(rules.Medellín,d).digits,[3,6]);
   assert.deepEqual(restriction(rules.Bogotá,d).digits,[6,7,8,9,0]);
   assert.deepEqual(restriction(rules.Bogotá,date(2026,12,4)).digits,[1,2,3,4,5]);
-  assert.equal(restriction(rules.Bogotá,date(2026,12,16)).label,'Schedule unverified');
+  assert.deepEqual(restriction(rules.Bogotá,date(2026,12,16)).digits,[1,2,3,4,5]);
+  assert.equal(restriction(rules.Bogotá,date(2026,12,25),holidays(2026)['2026-12-25']).label,'No citywide restriction');
+  assert.equal(restriction(rules.Bogotá,date(2026,12,27)).label,'No citywide restriction');
+  assert.deepEqual(restriction(rules.Bogotá,date(2026,12,31)).digits,[6,7,8,9,0]);
+  assert.equal(restriction(rules.Bogotá,date(2027,1,4)).label,'Schedule unverified');
   assert.equal(restriction(rules.Bogotá,date(2026,12,8),'Holiday').digits,undefined);
 });
 test('observed Colombian holidays',()=>{
