@@ -1,6 +1,6 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {createRoot} from 'react-dom/client';
-import {key,date,add,fmt,monthDay,localToday,holidays,restriction,status,detectCity,events,agenda,google,countdown} from './calendar';
+import {holidayHat,key,date,add,fmt,monthDay,localToday,holidays,restriction,status,detectCity,events,agenda,google,countdown} from './calendar';
 import {draw} from './route';
 import './style.css';
 
@@ -12,6 +12,37 @@ const tomorrowPage=path==='medellin/manana/';
 function read(k,fallback){try{return JSON.parse(localStorage.getItem(k))??fallback}catch{return fallback}}
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
 if('serviceWorker' in navigator) navigator.serviceWorker.register(base+'sw.js').catch(()=>{});
+function Brand(){
+  const [day,setDay]=useState(localToday);
+  useEffect(()=>{
+    function refresh(){
+      const next=localToday();
+      setDay(old=>+old===+next?old:next);
+    }
+    const id=setInterval(refresh,30000);
+    document.addEventListener('visibilitychange',refresh);
+    return ()=>{clearInterval(id);document.removeEventListener('visibilitychange',refresh)};
+  },[]);
+  return <a className="brand" href={base} aria-label="Vía Colombia · Ownbrand · Inicio">
+    <svg width="48" height="58" viewBox="0 0 48 58" fill="none" aria-hidden="true">
+      <rect x="4" y="14" width="40" height="40" rx="12" fill="#362451"/>
+      <g transform="translate(2 12) scale(.022916667)">
+        <path d="M791.151 1228.45C743.415 1228.45 705.624 1217.96 677.778 1196.99C650.293 1176.01 630.584 1144.37 618.65 1102.06C607.077 1059.75 601.291 1006.77 601.291 943.119V522.171C601.291 467.202 606.715 419.465 617.565 378.962C628.414 338.458 647.762 306.996 675.608 284.574C703.454 262.152 742.873 250.942 793.864 250.942C832.197 250.942 898.377 258.536 922.606 271.555C946.836 284.212 965.461 302.475 978.48 326.343C991.86 349.85 1001.08 378.239 1006.15 411.509C1011.21 444.78 1013.74 482.029 1013.74 523.256V944.204C1013.74 1007.85 1007.95 1060.83 996.381 1103.14C985.17 1145.46 965.822 1177.1 938.338 1198.07C911.215 1219.05 838.888 1228.45 791.151 1228.45ZM791.151 1131.89C811.765 1131.89 827.496 1126.11 838.345 1114.54C849.194 1102.6 856.608 1082.89 860.586 1055.41C864.564 1027.92 866.553 990.855 866.553 944.204V515.661C866.553 458.522 862.033 416.211 852.992 388.726C843.951 361.241 824.241 347.499 793.864 347.499C762.401 347.499 741.064 361.241 729.854 388.726C719.004 415.849 713.58 457.98 713.58 515.119V944.204C713.58 991.217 715.569 1028.47 719.547 1055.95C723.525 1083.07 731.119 1102.6 742.33 1114.54C753.541 1126.11 769.815 1131.89 791.151 1131.89Z" fill="#d6fa9e"/>
+<path d="M891.088 1669.06V714.331H1082.28C1136.39 714.331 1190.44 721.564 1220.11 736.03C1249.77 750.495 1270.61 773.459 1282.63 804.922C1294.66 836.385 1300.87 877.792 1301.27 929.145V949.758C1301.27 1002.92 1295.66 1046.32 1284.44 1079.95C1273.62 1113.22 1252.57 1137.27 1221.31 1152.1C1246.56 1161.14 1266.2 1176.87 1280.23 1199.29C1294.26 1221.71 1304.08 1248.65 1309.69 1280.12C1315.7 1311.58 1318.71 1345.39 1318.71 1381.56V1401.63C1317.91 1463.83 1310.89 1514.64 1297.67 1554.06C1284.84 1593.48 1263.39 1622.59 1233.33 1641.39C1203.27 1659.84 1150.02 1669.06 1097.92 1669.06H891.088ZM1015.55 1578.47H1091.9C1115.55 1578.47 1145.95 1573.22 1158.78 1562.74C1171.61 1552.25 1180.62 1533.99 1185.83 1507.95C1191.05 1481.55 1193.65 1445.02 1193.65 1398.37V1365.28C1193.65 1306.33 1188.44 1264.02 1178.02 1238.35C1167.6 1212.31 1132.99 1199.29 1098.52 1199.29H1015.55V1578.47ZM1015.55 1113.04H1085.89C1102.73 1113.04 1116.35 1111.41 1126.77 1108.16C1137.2 1104.54 1157.38 1097.49 1162.99 1087C1169 1076.51 1173.01 1060.96 1175.01 1040.35C1177.02 1019.74 1178.02 992.07 1178.02 957.353V930.772C1178.02 894.608 1175.01 867.666 1169 849.946C1162.99 832.226 1141.2 820.472 1127.98 814.686C1115.15 808.9 1098.12 806.007 1076.87 806.007H1015.55V1113.04Z" fill="#d6fa9e"/>
+      </g>
+      {holidayHat(day)&&<g className="santa" transform="rotate(-13 17 17)">
+        <path d="M6 17Q7 4 15 3Q21 2 29 14L28 17Z" fill="#de3345"/>
+        <path d="M6 17Q7 4 15 3Q12 5 13 12L26 15Z" fill="#af2036"/>
+        <path d="M15 3Q11 3 3 11L6 13L14 9Z" fill="#e9434d"/>
+        <g fill="#fffaf2" stroke="#ceb8b5" strokeWidth=".7">
+          <circle cx="4" cy="11.5" r="3.5"/>
+          <path d="M8 14Q18 11 28 13Q32 14 30 19Q29 20 27 19Q18 17 9 20Q5 21 5 17Q5 15 8 14Z"/>
+        </g>
+      </g>}
+    </svg>
+    Vía Colombia
+  </a>;
+}
 function Tools(){
   const [dark,toggle]=useState(()=>read('via-dark',window.matchMedia?.('(prefers-color-scheme: dark)').matches||false));
   const [offline,setOffline]=useState(!navigator.onLine);
@@ -132,7 +163,7 @@ function App(){
     </button>;
   }
   return <><header><div className="wrap bar">
-    <strong><i>≋</i> Vía Colombia</strong>
+    <Brand/>
     <select aria-label="Ciudad" value={city} onChange={e=>choose(e.target.value)}>
       <option value="" disabled>Ciudad</option>
       {cities.map(c=><option key={c}>{c}</option>)}
@@ -208,4 +239,4 @@ function App(){
     </>}
   </main></>;
 }
-createRoot(document.getElementById('root')).render(path==='barranquilla/'?<><Tools/><h1 className="wrap">Movilidad en Barranquilla</h1></>:<App/>);
+createRoot(document.getElementById('root')).render(path==='barranquilla/'?<><header><div className="wrap bar"><Brand/></div></header><Tools/><h1 className="wrap">Movilidad en Barranquilla</h1></>:<App/>);
