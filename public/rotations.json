@@ -1,8 +1,8 @@
 {
   "Medellín": {
     "start": "2026-08-03",
-    "end": "2026-12-31",
-    "verified": "2026-12-03",
+    "end": "2027-01-11",
+    "verified": "2026-12-26",
     "hours": "05:00 – 20:00",
     "weekly": [
       [],
@@ -28,12 +28,19 @@
       ],
       []
     ],
-    "source": "https://www.medellin.gov.co/es/secretaria-de-movilidad/pico-y-placa-medellin-2023-segundo-semestre/"
+    "source": "https://www.medellin.gov.co/es/secretaria-de-movilidad/pico-y-placa-medellin-2023-segundo-semestre/",
+    "suspensions": [
+      {
+        "start": "2026-12-23",
+        "end": "2027-01-11",
+        "source": "https://www.larepublica.co/economia/anuncian-suspension-del-pico-y-placa-en-medellin-del-23-de-diciembre-al-11-de-enero-4550981"
+      }
+    ]
   },
   "Bogotá": {
     "start": "2026-12-01",
-    "end": "2026-12-15",
-    "verified": "2026-12-03",
+    "end": "2026-12-31",
+    "verified": "2026-12-26",
     "hours": "06:00 – 21:00",
     "odd": [
       6,
@@ -49,6 +56,13 @@
       4,
       5
     ],
-    "source": "https://bogota.gov.co/mi-ciudad/movilidad/2026-12/pico-y-placa-bogota-vehiculos-particulares-1-31-de-diciembre-de-2026"
+    "source": "https://bogota.gov.co/mi-ciudad/movilidad/2026-12/pico-y-placa-bogota-vehiculos-particulares-1-31-de-diciembre-de-2026",
+    "suspensions": [
+      {
+        "start": "2026-12-31",
+        "end": "2026-12-31",
+        "source": "https://bogota.gov.co/mi-ciudad/movilidad/2026-12/no-hay-pico-y-placa-en-bogota-el-jueves-31-de-diciembre-de-2026"
+      }
+    ]
   }
 }
