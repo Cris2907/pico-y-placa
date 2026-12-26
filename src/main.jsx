@@ -50,17 +50,17 @@ function App(){
       const match=detectCity(coords);if(match)choose(match);else setLocationText('Choose your city');
     },()=>setLocationText('Choose your city'),{timeout:7000,maximumAge:300000});
   },[]);
-  useEffect(()=>{fetch(import.meta.env.BASE_URL+'rotations.json').then(r=>{if(!r.ok)throw Error();return r.json()}).then(setRules).catch(()=>setFailed(true))},[]);
+  useEffect(()=>{fetch(import.meta.env.BASE_URL+'rotations.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(setRules).catch(()=>setFailed(true))},[]);
   useEffect(()=>{const id=setInterval(()=>{const next=localToday();if(+today!==+next){setSelected(prev=>+prev===+today?next:prev);setToday(next)}},30000);return ()=>clearInterval(id)},[today]);
   const y=selected.getUTCFullYear(),m=selected.getUTCMonth()+1;
   const monday=add(selected,-((selected.getUTCDay()+6)%7)),week=days.map((_,i)=>add(monday,i));
   const holiday=useHolidays([...new Set([y,...week.map(d=>d.getUTCFullYear())])].sort().join(','));
   const rule=rules?.[city],current=rule&&restriction(rule,selected,holiday(selected));
   return <><header><div className="wrap bar"><strong><i className="brand">≋</i> Vía Colombia</strong><select aria-label="City" value={city} onChange={e=>choose(e.target.value)}><option value="" disabled>Choose city</option>{cities.map(c=><option key={c}>{c}</option>)}</select></div></header>
-  <main className="wrap"><div className="intro"><div><small>MOBILITY CALENDAR</small><h1>Pico y Placa</h1></div><span className="vehicle">Private cars</span></div>
+  <main className="wrap"><div className="intro"><div><small>MOBILITY CALENDAR</small><h1>Pico y Placa{city && ` en ${city}`}</h1></div><span className="vehicle">Private cars</span></div>
   {!city?<section className="month"><h2>{locationText}</h2><p>Select a city to see its calendar.</p><nav className="choices">{cities.map(c=><button key={c} onClick={()=>choose(c)}>{c}</button>)}</nav></section>:
   !current?<p>{failed?'Schedule unavailable. Reload to retry.':'Loading schedule…'}</p>:
-  <><section className="hero"><RouteMap/><div className="content"><small>{city.toUpperCase()} / {+today===+selected?'TODAY · ':''}{fmt(selected,{weekday:'long',month:'short',day:'numeric'})}</small><h2>{current.label}</h2><div id="plates">{current.digits?.map(n=><span className="plate" key={n}>{n}</span>)}</div><p>{current.note}</p></div></section>
+  <><section className="hero"><RouteMap/><div className="content"><small>{city.toUpperCase()} / {+today===+selected?'TODAY · ':''}{fmt(selected,{weekday:'long',month:'short',day:'numeric'})}</small><h2>{current.label}</h2><div id="plates">{current.digits?.map(n=><span className="plate" key={n}>{n}</span>)}</div><p>{current.note}{current.source && <> · <a style={{color:'inherit'}} href={current.source}>View notice</a></>}</p></div></section>
   {city==='Bogotá'&&<p className="regional">Citywide private-car rules. Holiday return traffic can have separate restrictions on entry corridors. <a href="https://www.movilidadbogota.gov.co/pico-y-placa">Regional rules</a></p>}
   <div className="sectionhead"><div><small>WEEKLY OVERVIEW</small><h2>{monthDay(monday)} – {monthDay(week[6])}</h2></div><nav><button aria-label="Previous week" onClick={()=>setSelected(add(selected,-7))}>‹</button><button id="now" onClick={()=>setSelected(localToday())}>Today</button><button aria-label="Next week" onClick={()=>setSelected(add(selected,7))}>›</button></nav></div>
   <div id="week">{week.map((d,i)=>{const s=restriction(rule,d,holiday(d));return <button key={key(d)} className={'day '+(+selected===+d?'selected':'')} aria-pressed={+selected===+d} onClick={()=>setSelected(d)}><b>{days[i]}</b><time>{monthDay(d)}</time>{s.digits?<strong>{s.digits.join(' · ')}</strong>:<em>{holiday(d)?'✦ Holiday':s.label}</em>}</button>})}</div>

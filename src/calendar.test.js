@@ -8,7 +8,7 @@ test('verified private-car rotations and expiry',()=>{
   assert.deepEqual(restriction(rules.Medellín,d).digits,[3,6]);
   assert.deepEqual(restriction(rules.Bogotá,d).digits,[6,7,8,9,0]);
   assert.deepEqual(restriction(rules.Bogotá,date(2026,12,4)).digits,[1,2,3,4,5]);
-  assert.equal(restriction(rules.Bogotá,date(2026,12,16)).label,'Schedule unverified');
+  assert.equal(restriction(rules.Bogotá,date(2027,1,1)).label,'Schedule unverified');
   assert.equal(restriction(rules.Bogotá,date(2026,12,8),'Holiday').digits,undefined);
 });
 test('observed Colombian holidays',()=>{
@@ -23,4 +23,15 @@ test('resolve only locations near supported cities',()=>{
   assert.equal(near(4.711,-74.072),'Bogotá');
   assert.equal(near(3.45,-76.5),'');
   assert.equal(near(4.711,-74.072,50000),'');
+});
+
+test('year-end suspensions include both endpoints and expire safely',()=>{
+  const check=(city,y,m,d)=>restriction(rules[city],date(y,m,d));
+  assert.deepEqual(check('Medellín',2026,12,22).digits,[1,4]);
+  assert.ok(check('Medellín',2026,12,23).source);
+  assert.ok(check('Medellín',2027,1,11).source);
+  assert.equal(check('Medellín',2027,1,12).label,'Schedule unverified');
+  assert.deepEqual(check('Bogotá',2026,12,30).digits,[1,2,3,4,5]);
+  assert.ok(check('Bogotá',2026,12,31).source);
+  assert.equal(check('Bogotá',2026,12,31).digits,undefined);
 });
