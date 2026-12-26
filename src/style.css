@@ -96,3 +96,42 @@ summary{cursor:pointer;font-weight:600}
 [data-mode=dark] :is(.general,.restricted){--dot:#ffae88}
 [data-mode=dark] .unknown{--dot:#c3bfd0}
 @media(max-width:480px){.tomorrow,.saved button,.actions{font-size:14px}.tools{gap:6px}.week span{font-size:10px}.intro{margin-top:10px}.content{width:100%}}
+
+/* Keep touch targets roomy without forcing seven narrow text columns. */
+.bar select,button,.clear{min-height:44px}
+nav button{min-width:44px}
+.tools summary,.actions summary,.tools>a{display:flex;align-items:center;min-height:44px}
+.tools summary:before,.actions summary:before{content:'▸';margin-right:6px}
+details[open]>summary:before{content:'▾'}
+.regionalDay{--dot:#6943ae}
+[data-mode=dark] .regionalDay{--dot:#cfabff}
+.month .regionalDay i,.legend .regionalDay i{border-radius:0;transform:rotate(45deg)}
+.month .unknown i,.legend .unknown i{background:transparent;border:1px solid var(--dot)}
+.month .free i,.legend .free i{height:3px;width:10px}
+.selection{font-weight:600;font-size:14px}
+.week span{font-size:12px}
+.week button{padding:5px 2px}
+.bar .brand{min-height:44px}
+.hero .content{background:linear-gradient(90deg,#362451 12%,#36245199 82%,transparent)}
+@media(max-width:680px){
+ .week{grid-template-columns:1fr;gap:4px}
+ .week button{display:grid;grid-template-columns:48px 40px 1fr;min-height:44px;align-items:center;padding:0 12px}
+ .week button b{font-size:16px}
+ .week button span{justify-self:end;font-size:14px}
+ .week button small{justify-self:start}
+ .content{background:#362451a8}
+ .tools{margin:4px auto;gap:8px}
+ .tools button{font-size:14px}
+ .row nav{max-width:100%}
+ .month{gap:2px}
+ .month button{border-radius:8px}
+ .actions details,.tools details{min-width:0;max-width:100%}
+ .tools details[open]{width:100%}
+ .intro h1{overflow-wrap:anywhere}
+}
+@media(max-width:360px){
+ .wrap{width:95%}
+ .panel{padding:12px 9px}
+ .month{column-gap:1px}
+ .bar .brand{margin-left:0}
+}

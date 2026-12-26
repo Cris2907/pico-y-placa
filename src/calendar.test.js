@@ -65,3 +65,30 @@ test('seasonal mark uses inclusive Colombian calendar dates every year',()=>{
     assert.equal(holidayHat(date(year+1,1,8)),false);
   }
 });
+
+import {shiftMonth,validDigit,favorites,cityPath,queryDay,validSchedule} from './calendar.js';
+test('city switch preserves date and kind without leaking the plate',()=>{
+ const today=date(2026,12,26);
+ assert.equal(cityPath('Bogotá','Moto',date(2027,1,2),today),'bogota/?tipo=moto&fecha=2027-01-02');
+ assert.equal(cityPath('Cali','Carro',today,today),'cali/');
+ assert.equal(queryDay('2027-02-31',today),today);
+ assert.equal(+queryDay('2027-01-02',today),+date(2027,1,2));
+});
+test('month navigation clamps short months and preserves a valid day across years',()=>{
+ const d=date(2026,12,26);
+ assert.equal(+shiftMonth(shiftMonth(d,1),-1),+d);
+ assert.equal(+shiftMonth(date(2028,1,31),1),+date(2028,2,29));
+});
+test('bad local records and incomplete schedules fail safely',()=>{
+ assert.equal(validDigit('0'),null);
+ assert.equal(validDigit(0),0);
+ assert.deepEqual(favorites({}),[]);
+ const v={city:'Cali',kind:'Carro',digit:0};
+ assert.equal(favorites([null,v,v,{...v,digit:99}]).length,1);
+ assert.ok(validSchedule(rules));
+ assert.ok(!validSchedule({...rules,Cali:{...rules.Cali,weekly:[]}}));
+ assert.ok(!validSchedule({}));
+});
+test('an extra holiday excludes the same date from reminders',()=>{
+ assert.deepEqual(events(rules.Cali,0,date(2026,12,26),0,()=> 'Festivo'),[]);
+});

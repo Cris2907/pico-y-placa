@@ -11,7 +11,16 @@ self.addEventListener('fetch',event=>{
     const cache=await caches.open(version);
     try{
       const response=await fetch(event.request);
-      if(response.ok&&!url.search)await cache.put(url.pathname,response.clone());
+      if(response.status>=500)return await cache.match(url.pathname)||response;
+      if(response.ok&&!url.search){
+        // A storage quota failure must not discard a working network response.
+        try{
+          const json=url.pathname.endsWith('/rotations.json');
+          const data=json?await response.clone().json():null;
+          if(!json||['Medellín','Bogotá','Cali'].every(city=>data?.[city]?.end))
+            await cache.put(url.pathname,response.clone());
+        }catch{}
+      }
       return response;
     }catch{
       return await cache.match(url.pathname)||Response.error();
