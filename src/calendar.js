@@ -11,6 +11,12 @@ export {key,date,add,fmt,monthDay,localToday,holidays};
 export function restriction(rule, d, holiday) {
   const day = key(d);
   if (day < rule.start || day > rule.end) return {label:'Schedule unverified',note:holiday || 'Check the city’s latest announcement.'};
+  const pause = rule.suspensions?.find(({start,end}) => start <= day && day <= end);
+  if (pause) return {
+    label: 'No citywide restriction',
+    note: 'Year-end suspension through ' + pause.end,
+    source: pause.source
+  };
   if (holiday || [0,6].includes(d.getUTCDay())) return {label:'No citywide restriction',note:holiday || 'Weekend'};
   return {label:'Restricted plate endings',digits:rule.weekly ? rule.weekly[d.getUTCDay()] : (d.getUTCDate()%2 ? rule.odd : rule.even),note:rule.hours+' · Last digit of your plate'};
 }
