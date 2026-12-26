@@ -11,6 +11,7 @@ export {key,date,add,fmt,monthDay,localToday,holidays};
 export function restriction(rule, d, holiday) {
   const day = key(d);
   if (day < rule.start || day > rule.end) return {unknown:true,label:'Sin confirmar',note:holiday || 'Consulta la información oficial antes de salir.'};
+  if(rule.guideOnly) return {unknown:true,label:'Consulta las normas para motos',note:'La rotación de carros no se usa para motos en esta consulta.'};
   const pause = rule.suspensions?.find(({start,end}) => start <= day && day <= end);
   if (pause) return {
     label: 'Sin pico y placa',
@@ -22,7 +23,7 @@ export function restriction(rule, d, holiday) {
 }
 
 export function detectCity({latitude,longitude,accuracy}) {
-  const centers = [['Medellín',6.244,-75.581],['Bogotá',4.711,-74.072]];
+  const centers = [['Medellín',6.244,-75.581],['Bogotá',4.711,-74.072],['Cali',3.45,-76.5]];
   for (const [name,lat,lon] of centers) {
     const km = 111.2 * Math.hypot(latitude-lat,(longitude-lon)*Math.cos(lat*Math.PI/180));
     if (km+accuracy/1000 < 20) return name;
@@ -35,4 +36,49 @@ export function status(result, digit) {
   if (!result.digits) return 'free';
   if (digit === null) return 'general';
   return result.digits.includes(digit) ? 'restricted' : 'free';
+}
+
+export function timeWindow(rule,day){
+  return rule.hours.split(' – ').map(time=>Date.parse(key(day)+'T'+time+':00-05:00'));
+}
+export function countdown(rule,day,now){
+  const [start,end]=timeWindow(rule,day);
+  if(now>=end) return 'Terminó el horario de hoy';
+  const minutes=Math.ceil(((now<start?start:end)-now)/60000);
+  return (now<start?'Empieza en ':'Termina en ')+Math.floor(minutes/60)+' h '+minutes%60+' min';
+}
+export function events(rule,digit,today,now){
+  if(digit===null||rule.guideOnly) return [];
+  const list=[];
+  for(let i=0;i<31;i++){
+    const d=add(today,i);
+    if(key(d)>rule.end) break;
+    const result=restriction(rule,d,holidays(d.getUTCFullYear())[key(d)]);
+    if(status(result,digit)!=='restricted') continue;
+    const [start,end]=timeWindow(rule,d);
+    if(end>now) list.push({day:key(d),start,end,alarm:Date.parse(key(add(d,-1))+'T20:00:00-05:00')});
+  }
+  return list;
+}
+const stamp=ms=>new Date(ms).toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+export function agenda(list,city,kind,digit,now){
+  const title='Pico y placa · '+city+' · '+kind+' '+digit;
+  const rows=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Via Colombia//Pico y placa//ES'];
+  for(const e of list){
+    rows.push('BEGIN:VEVENT','UID:'+e.day+'-'+city.normalize('NFD').replace(/[^a-zA-Z]/g,'')+'-'+kind+digit+'@ownbrand.dev',
+      'DTSTAMP:'+stamp(now),'DTSTART:'+stamp(e.start),'DTEND:'+stamp(e.end),'SUMMARY:'+title,'TRANSP:TRANSPARENT');
+    if(e.alarm>now) rows.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+title,'TRIGGER;VALUE=DATE-TIME:'+stamp(e.alarm),'END:VALARM');
+    rows.push('END:VEVENT');
+  }
+  return rows.concat('END:VCALENDAR','').join('\r\n');
+}
+export function google(e,city,kind,digit){
+  return 'https://calendar.google.com/calendar/render?'+new URLSearchParams({
+    action:'TEMPLATE',text:'Pico y placa · '+city+' · '+kind+' '+digit,dates:stamp(e.start)+'/'+stamp(e.end),ctz:'America/Bogota'
+  });
+}
+
+export function holidayHat(day){
+  const month=day.getUTCMonth();
+  return month===11 || (month===0 && day.getUTCDate()<=7);
 }
