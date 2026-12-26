@@ -77,3 +77,8 @@ export function google(e,city,kind,digit){
     action:'TEMPLATE',text:'Pico y placa · '+city+' · '+kind+' '+digit,dates:stamp(e.start)+'/'+stamp(e.end),ctz:'America/Bogota'
   });
 }
+
+export function holidayHat(day){
+  const month=day.getUTCMonth();
+  return month===11 || (month===0 && day.getUTCDate()<=7);
+}
