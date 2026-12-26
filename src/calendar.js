@@ -47,13 +47,13 @@ export function countdown(rule,day,now){
   const minutes=Math.ceil(((now<start?start:end)-now)/60000);
   return (now<start?'Empieza en ':'Termina en ')+Math.floor(minutes/60)+' h '+minutes%60+' min';
 }
-export function events(rule,digit,today,now){
+export function events(rule,digit,today,now,holiday=d=>holidays(d.getUTCFullYear())[key(d)]){
   if(digit===null||rule.guideOnly) return [];
   const list=[];
   for(let i=0;i<31;i++){
     const d=add(today,i);
     if(key(d)>rule.end) break;
-    const result=restriction(rule,d,holidays(d.getUTCFullYear())[key(d)]);
+    const result=restriction(rule,d,holiday(d));
     if(status(result,digit)!=='restricted') continue;
     const [start,end]=timeWindow(rule,d);
     if(end>now) list.push({day:key(d),start,end,alarm:Date.parse(key(add(d,-1))+'T20:00:00-05:00')});
@@ -81,4 +81,47 @@ export function google(e,city,kind,digit){
 export function holidayHat(day){
   const month=day.getUTCMonth();
   return month===11 || (month===0 && day.getUTCDate()<=7);
+}
+
+export function shiftMonth(day,delta){
+  const y=day.getUTCFullYear(),m=day.getUTCMonth()+1+delta;
+  return date(y,m,Math.min(day.getUTCDate(),date(y,m+1,0).getUTCDate()));
+}
+export function validDigit(value){
+  return Number.isInteger(value)&&value>=0&&value<=9?value:null;
+}
+export function favorites(value){
+  if(!Array.isArray(value))return [];
+  const entries=new Map();
+  for(const v of value){
+    if(!v||!['Medellín','Bogotá','Cali'].includes(v.city)||!['Moto','Carro'].includes(v.kind)
+      ||(v.kind==='Moto'&&v.city!=='Medellín')||validDigit(v.digit)===null)continue;
+    const id=v.city+' · '+v.kind+' '+v.digit;
+    entries.set(id,{city:v.city,kind:v.kind,digit:v.digit,id});
+  }
+  return [...entries.values()];
+}
+export function cityPath(city,kind,day,today){
+  const slug=({'Medellín':'medellin','Bogotá':'bogota',Cali:'cali'})[city];
+  const query=new URLSearchParams();
+  if(kind==='Moto')query.set('tipo','moto');
+  if(+day!==+today)query.set('fecha',key(day));
+  return slug+'/'+(query.size?'?'+query:'');
+}
+export function queryDay(value,fallback){
+  if(!/^20\d\d-\d\d-\d\d$/.test(value))return fallback;
+  const parsed=new Date(value);
+  return Number.isFinite(+parsed)&&key(parsed)===value?parsed:fallback;
+}
+export function validSchedule(data){
+  const digits=a=>Array.isArray(a)&&a.length>0&&a.every(n=>validDigit(n)!==null);
+  return ['Medellín','Bogotá','Cali'].every(name=>{
+    const r=data?.[name];
+    return r&&queryDay(r.start,null)&&queryDay(r.end,null)&&r.start<=r.end
+      &&typeof r.source==='string'&&r.source.startsWith('https://')
+      &&/^([01]\d|2[0-3]):[0-5]\d – ([01]\d|2[0-3]):[0-5]\d$/.test(r.hours)
+      &&(!r.regional||Array.isArray(r.regional))
+      &&(!r.suspensions||Array.isArray(r.suspensions)&&r.suspensions.every(s=>s&&queryDay(s.start,null)&&queryDay(s.end,null)&&s.source?.startsWith?.('https://')))
+      &&(name==='Bogotá'?!r.weekly&&digits(r.odd)&&digits(r.even):Array.isArray(r.weekly)&&r.weekly.length===7&&r.weekly.slice(1,6).every(digits));
+  });
 }
