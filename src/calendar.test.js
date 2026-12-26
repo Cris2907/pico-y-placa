@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {countdown,events,agenda,google,status,holidays,date,restriction,detectCity} from './calendar.js';
+import {holidayHat,countdown,events,agenda,google,status,holidays,date,restriction,detectCity} from './calendar.js';
 const rules=JSON.parse(readFileSync(new URL('../public/rotations.json',import.meta.url)));
 test('verified private-car rotations and expiry',()=>{
   const d=date(2026,12,3);
@@ -54,4 +54,14 @@ test('Cali rotation, alarms and Bogotá time zone',()=>{
   assert.equal(countdown(rules.Cali,date(2026,12,28),plan[0].end-60000),'Termina en 0 h 1 min');
   assert.equal(events(rules.Medellín,8,date(2026,12,26),now).length,0);
   assert.ok(events(rules.Bogotá,0,date(2026,12,26),now).every(e=>e.day!=='2027-01-01'&&e.day<='2027-01-08'));
+});
+
+test('seasonal mark uses inclusive Colombian calendar dates every year',()=>{
+  for(const year of [2026,2027,2028]){
+    assert.equal(holidayHat(date(year,11,30)),false);
+    assert.equal(holidayHat(date(year,12,1)),true);
+    assert.equal(holidayHat(date(year,12,31)),true);
+    assert.equal(holidayHat(date(year+1,1,7)),true);
+    assert.equal(holidayHat(date(year+1,1,8)),false);
+  }
 });
