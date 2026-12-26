@@ -67,3 +67,31 @@ h2{font-size:17px}
 .bar{font-size:16px}
 select{padding:0 8px}
 }
+
+.tools,.saved,.actions,.tomorrow,.guide nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tools{font-size:14px;margin:10px auto;justify-content:flex-end}
+.tools>a{margin-right:auto}
+.tools button{background:transparent;border:0;padding:0 6px}
+.tools b{width:100%;text-align:center}
+
+.tomorrow{width:100%;margin-top:10px;justify-content:space-between;padding:13px 18px;background:#e2f4cb;color:#26371a;border:0}
+.tomorrow:hover{background:#d1eab0}
+.saved{margin:12px 0}
+.actions{margin-top:14px}
+.actions p,.tools p{max-width:62ch}
+summary{cursor:pointer;font-weight:600}
+.guide{padding:20px 0 50px;border-top:1px solid #aea5bd}
+.guide nav{margin-bottom:24px;gap:15px}
+.guide details{padding:16px 0;border-bottom:1px solid #aaa5ba66}
+.guide p,.tools p{margin:10px 0;line-height:1.6}
+.guide p:last-child{font-size:14px}
+[data-mode=dark]{color-scheme:dark}
+[data-mode=dark] body{background:#15131c;color:#f5f1ff}
+[data-mode=dark] :is(header,.panel,button,select){background:#24212f;border-color:#464054;color:#f5f1ff}
+[data-mode=dark] :is(.intro span,.month small,.picker p,footer,footer strong,main>p){color:#c9c4d7}
+[data-mode=dark] button[aria-pressed=true],[data-mode=dark] .tomorrow{background:#49326d;color:#e3ffc1}
+[data-mode=dark] button:hover{border-color:#c1e58b}
+[data-mode=dark] .free{--dot:#92e5be}
+[data-mode=dark] :is(.general,.restricted){--dot:#ffae88}
+[data-mode=dark] .unknown{--dot:#c3bfd0}
+@media(max-width:480px){.tomorrow,.saved button,.actions{font-size:14px}.tools{gap:6px}.week span{font-size:10px}.intro{margin-top:10px}.content{width:100%}}
