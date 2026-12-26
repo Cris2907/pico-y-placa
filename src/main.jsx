@@ -1,13 +1,14 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {createRoot} from 'react-dom/client';
-import {holidayHat,key,date,add,fmt,monthDay,localToday,holidays,restriction,status,detectCity,events,agenda,google,countdown} from './calendar';
+import {timeWindow,shiftMonth,validDigit,favorites,cityPath,queryDay,validSchedule,holidayHat,key,date,add,fmt,monthDay,localToday,holidays,restriction,status,detectCity,events,agenda,google,countdown} from './calendar';
 import {draw} from './route';
 import './style.css';
 
 const cities=['Medellín','Bogotá','Cali'];
 const base=import.meta.env.BASE_URL;
-const path=location.pathname.slice(base.length);
+const path=location.pathname.slice(base.length).replace(/index\.html$/,'');
 const initial=({'medellin/':'Medellín','medellin/manana/':'Medellín','bogota/':'Bogotá','cali/':'Cali','motos/':'Medellín'})[path];
+const params=new URLSearchParams(location.search);
 const tomorrowPage=path==='medellin/manana/';
 function read(k,fallback){try{return JSON.parse(localStorage.getItem(k))??fallback}catch{return fallback}}
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
@@ -66,7 +67,7 @@ function Tools(){
 function Alerts({plan,city,kind,digit,now}){
   if(!plan.length)return <p>Sin próximas restricciones confirmadas para este número en los próximos 31 días.</p>;
   const link='data:text/calendar;charset=utf-8,'+encodeURIComponent(agenda(plan,city,kind,digit,now));
-  return <details><summary>Recordatorios · {plan.length} fechas</summary>
+  return <details><summary>Recordatorios · {plan.length} {plan.length===1?'fecha':'fechas'}</summary>
     <p>Próxima fecha el {fmt(new Date(plan[0].day),{dateStyle:'full'})}. Solo incluye restricciones urbanas confirmadas de los próximos 31 días.</p>
     <a href={link} download="pico-y-placa.ics">Descargar para Apple o Google Calendar</a>
     <p>Importa el archivo .ics y comprueba los avisos de las 8 p. m. de la noche anterior. Se omiten avisos pasados. Las fechas importadas no se actualizan solas.</p>
@@ -79,10 +80,11 @@ function storedCity(){
 }
 function useHolidays(years){
   const [feeds,setFeeds]=useState({});
+  const loaded=useRef(new Set());
   useEffect(()=>{
     const controller=new AbortController();
     for(const year of years.split(',')){
-      if(+year<1984 || +year>2035) continue;
+      if(loaded.current.has(year)||+year<1984 || +year>2035) continue;
       fetch('https://calendarioconfestivos.co/api/festivos/'+year+'.json',{signal:controller.signal})
         .then(async r=>{if(!r.ok)throw Error();return r.json()})
         .then(data=>{
@@ -92,6 +94,8 @@ function useHolidays(years){
             if(typeof nombre!=='string'||!fecha?.startsWith(year+'-'))return;
             names[fecha]=[names[fecha],nombre].filter(Boolean).join(' / ');
           }
+          if(controller.signal.aborted)return;
+          loaded.current.add(year);
           setFeeds(prev=>({...prev,[year]:names}));
         }).catch(()=>{});
     }
@@ -107,8 +111,25 @@ function RouteMap(){
 function App(){
   const [city,setCity]=useState(()=>initial||storedCity()),[locationText,setLocationText]=useState('Elige tu ciudad'),
     [rules,setRules]=useState(null),[failed,setFailed]=useState(false),
-    [selected,setSelected]=useState(()=>add(localToday(),tomorrowPage?1:0)),[today,setToday]=useState(localToday);
+    [selected,setSelected]=useState(()=>queryDay(params.get('fecha'),add(localToday(),tomorrowPage?1:0))),[today,setToday]=useState(localToday);
+  useEffect(()=>{
+    const url=new URL(location.href);
+    if(+selected===+add(today,tomorrowPage?1:0))url.searchParams.delete('fecha');
+    else url.searchParams.set('fecha',key(selected));
+    if(url.href!==location.href)history.replaceState(null,'',url);
+  },[selected,today]);
   const manual=useRef(false);
+  function visit(name,type=kind,day=selected){
+    manual.current=true;
+    try{localStorage.setItem('pico-city',name)}catch{}
+    location.assign(base+cityPath(name,type,day,localToday()));
+  }
+  function switchKind(type){
+    const url=new URL(location.href);
+    url.searchParams.set('tipo',type==='Moto'?'moto':'carro');
+    history.replaceState(null,'',url);
+    setKind(type);
+  }
   function choose(name){manual.current=true;setCity(name);try{localStorage.setItem('pico-city',name)}catch{}}
   useEffect(()=>{
     if(initial||storedCity()||!navigator.geolocation)return;
@@ -118,19 +139,31 @@ function App(){
       const match=detectCity(coords);if(match)choose(match);else setLocationText('Elige tu ciudad');
     },()=>setLocationText('Elige tu ciudad'),{timeout:7000,maximumAge:300000});
   },[]);
-  useEffect(()=>{fetch(import.meta.env.BASE_URL+'rotations.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(setRules).catch(()=>setFailed(true))},[]);
-  useEffect(()=>{const id=setInterval(()=>{const next=localToday();if(+today!==+next){setSelected(prev=>tomorrowPage&&+prev===+add(today,1)?add(next,1):+prev===+today?next:prev);setToday(next)}},30000);return ()=>clearInterval(id)},[today]);
+  const [attempt,retry]=useState(0);
+  useEffect(()=>{
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),10000);
+    let mounted=true;
+    setFailed(false);
+    fetch(base+'rotations.json',{cache:'no-cache',signal:controller.signal})
+      .then(r=>{if(!r.ok)throw Error();return r.json()})
+      .then(data=>{if(!validSchedule(data))throw Error();if(mounted)setRules(data)})
+      .catch(()=>{if(mounted)setFailed(true)})
+      .finally(()=>clearTimeout(timeout));
+    return ()=>{mounted=false;clearTimeout(timeout);controller.abort()};
+  },[attempt]);
+  useEffect(()=>{const id=setInterval(()=>{const next=localToday();if(+today!==+next){setNow(Date.now());setSelected(prev=>tomorrowPage&&+prev===+add(today,1)?add(next,1):+prev===+today?next:prev);setToday(next)}},30000);return ()=>clearInterval(id)},[today]);
   const y=selected.getUTCFullYear(),m=selected.getUTCMonth()+1;
   const monday=add(selected,-((selected.getUTCDay()+6)%7)),week=days.map((_,i)=>add(monday,i));
-  const holiday=useHolidays([...new Set([y,...week.map(d=>d.getUTCFullYear())])].sort().join(','));
-  const [kind,setKind]=useState(path==='motos/'?'Moto':'Carro');
-  const [vehicles,setVehicles]=useState(()=>read('via-vehicles',[]));
+  const holiday=useHolidays([...new Set([y,today.getUTCFullYear(),add(today,31).getUTCFullYear(),...week.map(d=>d.getUTCFullYear())])].sort().join(','));
+  const [kind,setKind]=useState(params.has('tipo')?(params.get('tipo')==='moto'?'Moto':'Carro'):path==='motos/'?'Moto':'Carro');
+  const [vehicles,setVehicles]=useState(()=>favorites(read('via-vehicles',[])));
   const [now,setNow]=useState(Date.now);
   useEffect(()=>{const timer=setInterval(()=>setNow(Date.now()),15000);return()=>clearInterval(timer)},[]);
   const basic=rules?.[city];
   const rule=basic&&kind==='Moto'&&city!=='Medellín'?{...basic,guideOnly:true}:basic;
   const current=rule&&restriction(rule,selected,holiday(selected));
-  const [numbers,setNumbers]=useState(()=>({Carro:read('pico-digit',null),Moto:read('via-moto',null)}));
+  const [numbers,setNumbers]=useState(()=>({Carro:validDigit(read('pico-digit',null)),Moto:validDigit(read('via-moto',null))}));
   const digit=numbers[kind];
   function pick(n,type=kind){
     setNumbers(prev=>({...prev,[type]:n}));
@@ -145,16 +178,17 @@ function App(){
   const tomorrow=add(today,1);
   const preview=rule&&restriction(rule,tomorrow,holiday(tomorrow));
   const regional=d=>kind==='Carro'&&rule?.regional?.includes(key(d));
-  const plan=rule?events(rule,digit,today,now):[];
+  const plan=rule?events(rule,digit,today,now,holiday):[];
   const state=current && status(current,digit);
-  const headline=state==='restricted'?'Tu placa tiene restricción':
+  const finished=state==='restricted'&&+selected===+today&&now>=timeWindow(rule,today)[1];
+  const headline=finished?'Restricción finalizada':state==='restricted'?'Tu placa tiene restricción':
     state==='free' && current.digits?'Sin restricción para tu placa':current?.label;
   const long=d=>fmt(d,{dateStyle:'full'});
   function dayButton(d,weekly=false){
     const h=holiday(d),info=restriction(rule,d,h),type=status(info,digit);
     const summary=regional(d)?'Regional':type==='unknown'?'Sin confirmar':type==='restricted'?'Restricción':
       type==='free'?'Libre':info.digits.join(' · ');
-    return <button key={key(d)} className={regional(d)?'general':type} aria-pressed={+selected===+d}
+    return <button key={key(d)} className={regional(d)?'regionalDay':type} aria-pressed={+selected===+d}
       aria-label={[long(d),summary,h].filter(Boolean).join(', ')}
       aria-current={+today===+d?'date':undefined} onClick={()=>setSelected(d)}>
       {weekly && <small>{days[(d.getUTCDay()+6)%7]}</small>}
@@ -164,30 +198,35 @@ function App(){
   }
   return <><header><div className="wrap bar">
     <Brand/>
-    <select aria-label="Ciudad" value={city} onChange={e=>choose(e.target.value)}>
+    <select aria-label="Ciudad" value={city} onChange={e=>visit(e.target.value)}>
       <option value="" disabled>Ciudad</option>
       {cities.map(c=><option key={c}>{c}</option>)}
     </select>
   </div></header>
   <Tools/><main className="wrap">
     <div className="intro"><h1>Pico y placa{kind==='Moto'?' para motos':''}{tomorrowPage&&+selected===+tomorrow?' mañana':''}{city && ' en '+city}</h1>
-      <nav>{['Carro','Moto'].map(type=><button key={type} aria-pressed={kind===type} onClick={()=>setKind(type)}>{type}</button>)}</nav>
+      <nav>{['Carro','Moto'].map(type=><button key={type} aria-pressed={kind===type} onClick={()=>switchKind(type)}>{type}</button>)}</nav>
     </div>
-    {vehicles.length>0&&<div className="saved">{vehicles.map(v=><button key={v.id} aria-pressed={active===v.id} onClick={()=>{choose(v.city);setKind(v.kind);pick(v.digit,v.kind);setSelected(localToday())}}>{v.id}</button>)}</div>}
+    {vehicles.length>0&&<div className="saved">{vehicles.map(v=><button key={v.id} aria-pressed={active===v.id} onClick={()=>{pick(v.digit,v.kind);if(v.city!==city)visit(v.city,v.kind,localToday());else{switchKind(v.kind);setSelected(localToday())}}}>{v.id}</button>)}</div>}
     {!city?<section className="panel"><h2>{locationText}</h2>
       <p>Consulta los días de restricción según tu placa.</p>
-      <nav>{cities.map(c=><button key={c} onClick={()=>choose(c)}>{c}</button>)}</nav>
-    </section>:!current?<p>{failed?'No se pudo cargar el calendario. Recarga la página.':'Cargando calendario…'}</p>:
+      <nav>{cities.map(c=><button key={c} onClick={()=>visit(c)}>{c}</button>)}</nav>
+    </section>:!current?<p role="status">{failed?<>No se pudo verificar el calendario. <button onClick={()=>retry(n=>n+1)}>Reintentar</button></>:'Cargando calendario…'}</p>:
+    rule.guideOnly?<section className="panel" role="status">
+      <h2>Consulta para motos en {city}</h2>
+      <p>La tabla de carros particulares no permite determinar si puedes circular en moto. Confirma las medidas por zona y horario.</p>
+      <a href={rule.source}>Movilidad en {city}</a> · <a href={base+'motos/'}>Guía de motos</a>
+    </section>:
     <>
       <section className="hero"><RouteMap/><div className="content" aria-live="polite">
         <small>{+selected===+today?'Hoy · ':''}{long(selected)}</small>
         <h2>{regional(selected)?'Revisa el ingreso regional':headline}</h2>
-        {state==='restricted'&&+selected===+today&&<strong>{countdown(rule,today,now)}</strong>}
+        {state==='restricted'&&+selected===+today&&!finished&&<strong>{countdown(rule,today,now)}</strong>}
         {regional(selected)&&<p>Entrada por corredores regulados · pares de 12 a 16 h, impares de 16 a 20 h. <a href={rule.source}>Ver medida</a></p>}
         {current.digits && <div className="plates">Restringidos
           {current.digits.map(n=><b key={n} className={n===digit?'match':''}>{n}</b>)}
         </div>}
-        <p>{current.digits?rule.hours:current.note}
+        <p>{current.digits?rule.hours:regional(selected)&&current.unknown?'Medida urbana sin confirmar':current.note}
           {current.source && <> · <a href={current.source}>Ver anuncio</a></>}
           {current.unknown && <> · <a href={rule.source}>Consultar fuente</a></>}
         </p>
@@ -212,23 +251,24 @@ function App(){
       {city==='Bogotá' && kind==='Carro' && <p>Los retornos pueden tener medidas adicionales. <a href={rule.source}>Pico y placa regional</a></p>}
       <section className="panel">
         <div className="row"><h2>{monthDay(monday)} – {monthDay(week[6])}</h2>
-          <nav><button aria-label="Semana anterior" onClick={()=>setSelected(add(selected,-7))}>‹</button>
+          <nav><button aria-label="Semana anterior" onClick={()=>setSelected(prev=>add(prev,-7))}>‹</button>
           <button onClick={()=>setSelected(localToday())}>Hoy</button>
-          <button aria-label="Semana siguiente" onClick={()=>setSelected(add(selected,7))}>›</button></nav>
+          <button aria-label="Semana siguiente" onClick={()=>setSelected(prev=>add(prev,7))}>›</button></nav>
         </div>
         <div className="week">{week.map(d=>dayButton(d,true))}</div>
       </section>
       <section className="panel">
         <div className="row"><h2>{fmt(selected,{month:'long',year:'numeric'})}</h2>
           <nav>{[-1,1].map(n=><button key={n} aria-label={n<0?'Mes anterior':'Mes siguiente'}
-            onClick={()=>setSelected(date(y,m+n,1))}>{n<0?'‹':'›'}</button>)}</nav>
+            onClick={()=>setSelected(prev=>shiftMonth(prev,n))}>{n<0?'‹':'›'}</button>)}</nav>
         </div>
+        <p className="selection" role="status">{monthDay(selected)} · {regional(selected)?'Ingreso regional':headline}{current.digits?' · '+current.digits.join(' · '):''}</p>
         <div className="month">{days.map(n=><small key={n}>{n}</small>)}
           {Array.from({length:(date(y,m,1).getUTCDay()+6)%7},(_,i)=><span key={'blank'+i}/>)}
           {Array.from({length:date(y,m+1,0).getUTCDate()},(_,i)=>dayButton(date(y,m,i+1)))}
         </div>
         <div className="legend"><span className="restricted"><i/>{digit===null?'Con restricción':'Te aplica'}</span>
-          <span className="free"><i/>Libre</span><span className="unknown"><i/>Sin confirmar</span><span>✦ Festivo</span></div>
+          {kind==='Carro'&&rule.regional&&<span className="regionalDay"><i/>Ingreso regional</span>}<span className="free"><i/>Libre</span><span className="unknown"><i/>Sin confirmar</span><span>✦ Festivo</span></div>
         {holiday(selected) && <p>{holiday(selected)}</p>}
       </section>
       <footer><strong>¿Cómo consultar el pico y placa en {city}?</strong>
