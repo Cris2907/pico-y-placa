@@ -2,10 +2,11 @@
 body{margin:0;background:#f6f6f3;color:#282138;font:16px/1.45 system-ui,sans-serif}
 .wrap{width:min(920px,92%);margin:auto}
 header{background:white;border-bottom:1px solid #e5e3eb}
-.bar,.row,.intro,nav,.bar strong,.plates,.legend,.legend span{display:flex;align-items:center;gap:8px}
+.bar,.row,.intro,nav,.bar .brand,.plates,.legend,.legend span{display:flex;align-items:center;gap:8px}
 .bar,.row,.intro{justify-content:space-between}
 .bar{height:68px;font-size:19px;letter-spacing:-.6px}
-.bar i{font:700 27px/34px system-ui;color:#d6fa9e;background:#362451;border-radius:11px;width:34px;text-align:center}
+.bar .brand{font-weight:700;gap:5px;text-decoration:none;margin-left:-4px}
+@media(max-width:355px){.bar .brand{font-size:14px;gap:2px}.bar select{max-width:42%}}
 button,select{cursor:pointer;font:inherit;font-weight:600;color:inherit;border:1px solid #dedbe6;background:white;border-radius:12px;min-height:42px;padding:0 14px}
 button:hover,select:hover{background:#f3f0fa}
 :focus-visible{outline:3px solid #9262e4;outline-offset:2px}
