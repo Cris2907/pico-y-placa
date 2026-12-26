@@ -19,7 +19,7 @@ const pages=[
 '¿Cómo rotan los números?','Lunes 5 y 8, martes 1 y 4, miércoles 0 y 2, jueves 3 y 6, viernes 7 y 9. La '+source(rules.Medellín.suspensions[0].source,'suspensión anunciada')+' va del 23 de diciembre de 2026 al 11 de enero de 2027 inclusive.',
 '¿Qué vías tienen excepción?','Dentro de Medellín, Las Palmas, La Iguaná y el Sistema Vial del Río figuran entre las vías exentas. Revisa los tramos exactos antes de cruzar a otro municipio. '+med+'.'],
 ['bogota/','Bogotá','Pico y placa hoy en Bogotá','Consulta la placa por día par o impar y revisa el pico y placa regional antes de entrar a Bogotá. Horario urbano habitual de 6:00 a. m. a 9:00 p. m.',
-'¿Qué carros tienen restricción?','En días hábiles pares se restringen las terminaciones 1 a 5. En impares, 6, 7, 8, 9 y 0. El 31 de diciembre de 2026 se levanta la medida.',
+'¿Qué carros tienen restricción?','En días hábiles pares se restringen las terminaciones 1 a 5. En impares, 6, 7, 8, 9 y 0. El 31 de diciembre de 2026 se levanta la medida. Revisa los requisitos de las '+source('https://bogota.gov.co/mi-ciudad/movilidad/matricule-su-carro-en-bogota-medidas-para-equilibrar-la-movilidad','excepciones del Decreto 003 de 2023')+' antes de circular.',
 '¿Cuándo aplica el retorno regional?','El 27 de diciembre de 2026 y el 3 y 11 de enero de 2027, en los corredores de ingreso regulados entran placas pares de 12 a 16 h e impares de 16 a 20 h. '+bog+'.'],
 ['cali/','Cali','Pico y placa hoy en Cali','Consulta la rotación de carros particulares en Cali para el segundo semestre de 2026. Horario de 6:00 a. m. a 7:00 p. m. en días hábiles.',
 '¿Qué placas tienen restricción en Cali?','Lunes 9 y 0, martes 1 y 2, miércoles 3 y 4, jueves 5 y 6, viernes 7 y 8. La tabla cubre hasta el 31 de diciembre de 2026.',
