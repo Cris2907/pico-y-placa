@@ -39,7 +39,7 @@
   },
   "Bogotá": {
     "start": "2026-12-01",
-    "end": "2026-12-31",
+    "end": "2027-01-08",
     "verified": "2026-12-26",
     "hours": "06:00 – 21:00",
     "odd": [
@@ -56,13 +56,49 @@
       4,
       5
     ],
-    "source": "https://bogota.gov.co/mi-ciudad/movilidad/2026-12/pico-y-placa-bogota-vehiculos-particulares-1-31-de-diciembre-de-2026",
+    "source": "https://bogota.gov.co/mi-ciudad/movilidad/2026-12/hay-medida-pico-y-placa-en-bogota-del-4-al-8-de-enero-de-2027",
     "suspensions": [
       {
         "start": "2026-12-31",
         "end": "2026-12-31",
         "source": "https://bogota.gov.co/mi-ciudad/movilidad/2026-12/no-hay-pico-y-placa-en-bogota-el-jueves-31-de-diciembre-de-2026"
       }
+    ],
+    "regional": [
+      "2026-12-27",
+      "2027-01-03",
+      "2027-01-11"
     ]
+  },
+  "Cali": {
+    "start": "2026-07-01",
+    "end": "2026-12-31",
+    "verified": "2026-12-26",
+    "hours": "06:00 – 19:00",
+    "weekly": [
+      [],
+      [
+        9,
+        0
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        5,
+        6
+      ],
+      [
+        7,
+        8
+      ],
+      []
+    ],
+    "source": "https://www.enruta.gov.co/publicaciones/130764/pico-y-placa-en-cali-para-el-segundo-semestre-de-2026-asi-funcionara-la-nueva-rotacion/"
   }
 }
